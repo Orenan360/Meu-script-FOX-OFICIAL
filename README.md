@@ -43,9 +43,9 @@ end
 -- RP inicial seguro
 task.spawn(function()
 	task.wait(2)
-	setRPText("RolePlayName", "MOD Hub | " .. LocalPlayer.DisplayName)
+	setRPText("RolePlayName", "FOX OFICIAL")
 	setRPColor("PickingRPNameColor", Color3.fromRGB(168, 85, 247))
-	setRPText("RolePlayBio", "Hello, " .. LocalPlayer.DisplayName)
+	setRPText("RolePlayBio", "FOX OFICIAL")
 	setRPColor("PickingRPBioColor", Color3.fromRGB(15, 15, 20))
 end)
 
@@ -56,18 +56,19 @@ if not sanderXYUI then
 end
 
 local window = sanderXYUI:MakeWindow({
-	Name = "Brookhaven Hub",
+	Name = "FOX OFICIAL",
 	HidePremium = false,
 	SaveConfig = true,
 	IntroEnabled = false,
-	ConfigFolder = "BrookhavenCfg",
+	ConfigFolder = "FoxOficialCfg",
 })
 
--- Botão flutuante FOX Hub (fundo preto, borda roxa, arrastável)
+-- Botão flutuante FOX Hub (fundo preto, SEM borda, FOX branco e Hub vermelho)
 local FoxGui = Instance.new("ScreenGui")
 FoxGui.Name = "FoxHubToggleGui"
 FoxGui.ResetOnSpawn = false
 FoxGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+FoxGui.DisplayOrder = 999999
 
 local okCore = pcall(function()
 	FoxGui.Parent = game:GetService("CoreGui")
@@ -80,23 +81,18 @@ local FoxButton = Instance.new("TextButton")
 FoxButton.Name = "FoxHubButton"
 FoxButton.Size = UDim2.new(0, 74, 0, 74)
 FoxButton.Position = UDim2.new(0, 18, 0.5, -37)
-FoxButton.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-FoxButton.Text = "FOX\nHub"
-FoxButton.TextColor3 = Color3.fromRGB(245, 240, 255)
+FoxButton.BackgroundColor3 = Color3.fromRGB(0, 0, 0) -- fundo preto
+FoxButton.BorderSizePixel = 0
+FoxButton.RichText = true
+FoxButton.Text = '<font color="#FFFFFF">FOX</font>\n<font color="#FF2A2A">Hub</font>'
 FoxButton.Font = Enum.Font.GothamBlack
-FoxButton.TextSize = 13
+FoxButton.TextSize = 15
 FoxButton.TextWrapped = true
 FoxButton.AutoButtonColor = false
 FoxButton.Active = true
 FoxButton.Parent = FoxGui
 
 Instance.new("UICorner", FoxButton).CornerRadius = UDim.new(1, 0)
-
-local foxStroke = Instance.new("UIStroke")
-foxStroke.Color = Color3.fromRGB(168, 85, 247)
-foxStroke.Thickness = 2.5
-foxStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-foxStroke.Parent = FoxButton
 
 local dragging = false
 local moved = false
@@ -140,15 +136,13 @@ UserInputService.InputChanged:Connect(function(input)
 	end
 end)
 
-local menuVisivel = true
-
 local function findHubGui()
 	for _, root in ipairs({game:GetService("CoreGui"), LocalPlayer:FindFirstChild("PlayerGui")}) do
 		if root then
 			for _, gui in ipairs(root:GetChildren()) do
 				if gui ~= FoxGui and gui:IsA("ScreenGui") then
 					local nameLower = string.lower(gui.Name)
-					if nameLower:find("sander") or nameLower:find("orion") or nameLower:find("brookhaven") or gui:FindFirstChild("Main") then
+					if nameLower:find("sander") or nameLower:find("orion") or nameLower:find("fox") or nameLower:find("brookhaven") or gui:FindFirstChild("Main") then
 						return gui
 					end
 				end
@@ -158,29 +152,71 @@ local function findHubGui()
 	return nil
 end
 
+-- Troca o ciano/fundo do SanderXYUI para preto e roxo
+local function aplicarTemaRoxoPreto()
+	local hubGui = findHubGui()
+	if not hubGui then return end
+
+	local function ehCianoOuAzulado(c)
+		return c.B > 0.45 and c.G > 0.25 and c.R < 0.45
+	end
+
+	for _, obj in ipairs(hubGui:GetDescendants()) do
+		if obj:IsA("Frame") or obj:IsA("ScrollingFrame") or obj:IsA("TextButton") then
+			local bg = obj.BackgroundColor3
+			if ehCianoOuAzulado(bg) then
+				obj.BackgroundColor3 = Color3.fromRGB(130, 45, 220) -- roxo
+			elseif obj.BackgroundTransparency < 0.9 and bg.R < 0.28 and bg.G < 0.28 and bg.B < 0.35 then
+				obj.BackgroundColor3 = Color3.fromRGB(8, 8, 12) -- fundo preto
+			end
+		elseif obj:IsA("UIStroke") then
+			obj.Color = Color3.fromRGB(168, 85, 247) -- bordas roxas
+		elseif obj:IsA("ImageLabel") or obj:IsA("ImageButton") then
+			if ehCianoOuAzulado(obj.ImageColor3) then
+				obj.ImageColor3 = Color3.fromRGB(168, 85, 247)
+			end
+		end
+	end
+end
+
+-- Pinta o título "Atualizações" pequeno em vermelho e "Novidades do Hub" médio
+local function estilizarTextosInfo()
+	local hubGui = findHubGui()
+	if not hubGui then return end
+
+	for _, lbl in ipairs(hubGui:GetDescendants()) do
+		if lbl:IsA("TextLabel") then
+			local txt = lbl.Text or ""
+			if txt == "Atualizações" or txt:find("^Atualizações") then
+				lbl.TextColor3 = Color3.fromRGB(255, 50, 50) -- vermelho
+				lbl.TextSize = 12 -- pequeno
+			elseif txt == "Novidades do Hub" or txt:find("Novidades do Hub") then
+				lbl.TextColor3 = Color3.fromRGB(240, 235, 255)
+				lbl.TextSize = 16 -- médio
+			end
+		end
+	end
+end
+
+local menuVisivel = true
+
 local function setHubVisible(state)
 	menuVisivel = state
-	local toggled = false
+	local hubGui = findHubGui()
+	if hubGui then
+		hubGui.Enabled = state
+		return
+	end
 
 	pcall(function()
 		if typeof(window) == "table" and window.MainFrame then
 			window.MainFrame.Visible = state
-			toggled = true
 		elseif typeof(window) == "table" and window.Toggle then
 			window:Toggle()
-			toggled = true
 		elseif typeof(Library) == "table" and Library.ToggleUI then
 			Library:ToggleUI()
-			toggled = true
 		end
 	end)
-
-	if not toggled then
-		local hubGui = findHubGui()
-		if hubGui then
-			hubGui.Enabled = state
-		end
-	end
 end
 
 FoxButton.MouseButton1Click:Connect(function()
@@ -188,13 +224,21 @@ FoxButton.MouseButton1Click:Connect(function()
 	setHubVisible(not menuVisivel)
 end)
 
--- Aba Information
+-- Aba Informações
 local infoTab = window:MakeTab({
-	Name = "Information",
+	Name = "ℹ️ Informações",
 	Icon = "rbxassetid://7734021680",
 	PremiumOnly = false,
 })
-infoTab:AddParagraph("Status", "Source limpa e sem o trecho cortado.")
+
+infoTab:AddButton({
+	Name = "Discord (Em desenvolvimento)",
+	Callback = function()
+		warn("Discord ainda está em desenvolvimento.")
+	end,
+})
+
+infoTab:AddParagraph("Atualizações", "Novidades do Hub")
 
 -- Aba Carnival (Balloon Aimbot)
 local carnivalTab = window:MakeTab({
@@ -375,4 +419,10 @@ youTab:AddToggle({
 LocalPlayer.CharacterAdded:Connect(function(char)
 	task.wait(0.5)
 	bindAntiSit(char)
+end)
+
+-- Aplica o tema preto/roxo e o estilo da aba Informações depois que a UI terminar de montar
+task.delay(0.5, function()
+	aplicarTemaRoxoPreto()
+	estilizarTextosInfo()
 end)
